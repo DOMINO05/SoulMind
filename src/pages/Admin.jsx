@@ -7,6 +7,7 @@ import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
 import { format, isWeekend, parseISO, startOfDay } from 'date-fns';
 import { hu } from 'date-fns/locale';
+import imageCompression from 'browser-image-compression';
 
 const Admin = () => {
   const { signOut, user } = useAuth();
@@ -91,15 +92,37 @@ const Admin = () => {
     load();
   }, [refresh]);
 
+  // --- KÉPTÖMÖRÍTÉS ---
+  const compressImage = async (file) => {
+    const options = {
+      maxSizeMB: 1, // Max fájlméret (1MB)
+      maxWidthOrHeight: 1200, // Max felbontás
+      useWebWorker: true,
+      fileType: 'image/webp', // Konvertálás WebP-be
+      initialQuality: 0.8 // Minőség (0-1)
+    };
+    try {
+      const compressedFile = await imageCompression(file, options);
+      return compressedFile;
+    } catch (error) {
+      console.error("Hiba a képtömörítés során:", error);
+      return file; // Hiba esetén az eredetit adjuk vissza
+    }
+  };
+
   // --- REVIEW IMAGE UPLOAD ---
   const handleReviewUpload = async (e) => {
     try {
       const file = e.target.files[0];
       if (!file) return;
       setUploading(true);
-      const fileExt = file.name.split('.').pop();
-      const fileName = `reviews/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
+      
+      const compressedFile = await compressImage(file);
+      
+      const fileName = `reviews/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
+      const { error: uploadError } = await supabase.storage.from('images').upload(fileName, compressedFile, {
+        contentType: 'image/webp'
+      });
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
       await supabase.from('reviews').insert({ image_path: publicUrl, alt_text: file.name });
@@ -349,9 +372,13 @@ const Admin = () => {
       const file = e.target.files[0];
       if (!file) return;
       setUploading(true);
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
+
+      const compressedFile = await compressImage(file);
+
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
+      const { error: uploadError } = await supabase.storage.from('images').upload(fileName, compressedFile, {
+        contentType: 'image/webp'
+      });
       if (uploadError) throw uploadError;
       const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
       await supabase.from('trainings').insert({ image_path: publicUrl, alt_text: file.name });
@@ -410,9 +437,13 @@ const Admin = () => {
   // --- VOLUMES CRUD ---
   const handleVolumeImageUpload = async (file) => {
     if (!file) return null;
-    const fileExt = file.name.split('.').pop();
-    const fileName = `volumes/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-    const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
+    
+    const compressedFile = await compressImage(file);
+    
+    const fileName = `volumes/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
+    const { error: uploadError } = await supabase.storage.from('images').upload(fileName, compressedFile, {
+      contentType: 'image/webp'
+    });
     if (uploadError) throw uploadError;
     const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
     return publicUrl;
@@ -474,9 +505,13 @@ const Admin = () => {
   // --- TEAM CRUD ---
   const handleTeamImageUpload = async (file) => {
     if (!file) return null;
-    const fileExt = file.name.split('.').pop();
-    const fileName = `team/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.${fileExt}`;
-    const { error: uploadError } = await supabase.storage.from('images').upload(fileName, file);
+    
+    const compressedFile = await compressImage(file);
+    
+    const fileName = `team/${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
+    const { error: uploadError } = await supabase.storage.from('images').upload(fileName, compressedFile, {
+      contentType: 'image/webp'
+    });
     if (uploadError) throw uploadError;
     const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(fileName);
     return publicUrl;
