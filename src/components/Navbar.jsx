@@ -26,6 +26,9 @@ const Navbar = () => {
   // Background logic: white background on scroll or when menu is open
   const showWhiteBg = scrolled || isOpen;
 
+  // Landing oldalon nincs menü (hirdetésből érkező látogató: egy cél, egy gomb). Az oldal saját karcsú fejlécet ad.
+  if (location.pathname === '/jelentkezes') return null;
+
   return (
     <nav className={`fixed w-full z-50 transition-all duration-300 ${
       showWhiteBg ? 'bg-white/90 backdrop-blur-md shadow-sm' : 'bg-transparent'
