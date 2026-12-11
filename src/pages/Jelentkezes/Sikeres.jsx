@@ -12,7 +12,7 @@ const SikeresJelentkezes = () => {
         </div>
         
         <h1 className="text-3xl font-bold text-gray-900 mb-4">
-          Sikeresen jelentkeztél az ingyenes vezetői konzultációra!
+          Sikeresen jelentkeztél a díjmentes vezetői interjúra!
         </h1>
         
         <div className="text-lg text-gray-600 mb-8 space-y-4">
