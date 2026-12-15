@@ -1,11 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
-import { format, isWeekend, parseISO, startOfDay } from 'date-fns';
-import { hu } from 'date-fns/locale';
+import { format, isWeekend, startOfDay } from 'date-fns';
 import { supabase } from '../../lib/supabaseClient';
-import { CheckCircle2, ChevronRight, XCircle } from 'lucide-react';
+import { CalendarDays, Check, ChevronRight, Plus, X, XCircle } from 'lucide-react';
+import SEO from '../../components/SEO';
+import { nb, SCENES, BELIEFS, TOPICS, FEATURES, INTERVIEW, FOR_YOU, NOT_FOR_YOU, QUOTES, FAQ, SCHEMA, FIX_IDOPONTOK } from './content';
+
+// Igaz, ha a content.js fix interjú-időpontjai közül van még jövőbeli
+const fixIdopontAktiv = () =>
+  Object.entries(FIX_IDOPONTOK).some(([nap, idok]) => idok.some((t) => new Date(`${nap}T${t}:00`) > new Date()));
+
+// Landing a honlap színeivel és betűivel (Merriweather + Roboto, krém, arany, sötét pala, bordó gomb). A szövegek: ./content.js
+
+// Megoldás-jelölő: kitöltött arany négyzet pipával (a problémák számozott kártyák).
+const DoneMark = () => (
+  <span aria-hidden="true" className="mt-1 flex-shrink-0 w-6 h-6 rounded-[6px] bg-[#eebf63] flex items-center justify-center shadow-sm">
+    <Check className="w-4 h-4 text-dark" strokeWidth={3} />
+  </span>
+);
+
+const H2 = ({ children, light = false, className = '' }) => (
+  <h2 className={`font-serif font-bold text-[1.7rem] leading-[1.3] md:text-[2.4rem] md:leading-[1.25] ${light ? 'text-white' : 'text-dark'} [text-wrap:balance] ${className}`}>
+    {children}
+  </h2>
+);
+
 
 const Jelentkezes = () => {
   const navigate = useNavigate();
@@ -70,6 +91,12 @@ const Jelentkezes = () => {
     const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday...
     let possibleTimes = [];
 
+    // Fix interjú-időpontok (content.js): amíg van jövőbeli, csak ezek foglalhatók
+    if (fixIdopontAktiv()) {
+      const nap = format(date, 'yyyy-MM-dd');
+      possibleTimes = (FIX_IDOPONTOK[nap] || []).filter((t) => new Date(`${nap}T${t}:00`) > new Date());
+    } else {
+
     // Dinamikus heti beosztás lekérése az adott napra
     const daySchedule = workingHours.find(w => w.day_of_week === dayOfWeek);
     
@@ -81,6 +108,7 @@ const Jelentkezes = () => {
       for (let i = startHour; i < endHour; i++) {
         possibleTimes.push(`${i.toString().padStart(2, '0')}:00`);
       }
+    }
     }
 
     const dateStr = format(date, 'yyyy-MM-dd');
@@ -182,6 +210,8 @@ const Jelentkezes = () => {
       // Múltbeli dátumok tiltása
       if (startOfDay(date) < startOfDay(new Date())) return true;
 
+      // Fix interjú-időpontok esetén a heti beosztás nem számít (lent a getTimesForDate dönt)
+      if (!fixIdopontAktiv()) {
       // Nap tiltása, ha az adatbázis szerint nincs beosztás (is_active = false)
       const dayOfWeek = date.getDay();
       const daySchedule = workingHours.find(w => w.day_of_week === dayOfWeek);
@@ -189,6 +219,7 @@ const Jelentkezes = () => {
       
       // Fallback: Ha még nem jött le a workingHours, tiltjuk a hétvégét (ne villogjon hibásan)
       if (workingHours.length === 0 && isWeekend(date)) return true;
+      }
 
       // Egész napos admin letiltások
       const dateStr = format(date, 'yyyy-MM-dd');
@@ -208,330 +239,443 @@ const Jelentkezes = () => {
     document.getElementById('jelentkezes-urlap').scrollIntoView({ behavior: 'smooth' });
   };
 
+  const cta = (label, extra = '') => (
+    <a
+      href="#jelentkezes-urlap"
+      onClick={scrollToForm}
+      className={`inline-flex items-center justify-center gap-2 bg-red-800 text-white font-bold text-lg py-4 px-8 rounded-full shadow-lg shadow-red-900/25 hover:bg-red-900 transition-colors duration-300 text-center [text-wrap:balance] ${extra}`}
+    >
+      {label}
+    </a>
+  );
+
+  const inputClass = 'mt-1.5 block w-full bg-[#faf8f5] border border-gray-300 rounded-[8px] p-3 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#eebf63] focus:border-[#c9962c]';
+
   return (
-    <div className="min-h-screen bg-[#faf8f5] pt-20">
-      
-      {/* 1. HERO SECTION */}
-      <section className="bg-[#faf8f5] py-16 md:py-24 border-b border-[#eebf63]/30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:grid md:grid-cols-2 gap-8 md:gap-12 items-center">
-            
-            {/* SZÖVEGÉSZ (Cím + Szöveg + Gomb) */}
-            <div className="order-1 md:order-1 text-center md:text-left flex flex-col justify-center space-y-6 w-full">
-              <h1 className="text-3xl md:text-5xl font-extrabold leading-[1.3] md:leading-[1.2] text-dark tracking-normal">
-                Szeretnél olyan vezető lenni, aki nem csak irányít, hanem a saját életét is kézben tartja?
-              </h1>
-              
-              {/* Asztali alcím */}
-              <p className="hidden md:block text-lg md:text-xl text-gray-600 leading-relaxed md:leading-loose">
-                Ha vezetőként - vagy vezetővé válás előtt - folyamatos nyomás alatt működsz, és közben nehéz megtartani a határokat, a fókuszt és az egyensúlyt, az nem véletlen. Az előzetes díjmentes konzultáción segítünk ránézni arra, hol csúszik el most a működésed.
-              </p>
-              
-              {/* Asztali Gomb */}
-              <div className="hidden md:block pt-4">
-                <button 
-                  onClick={scrollToForm}
-                  className="inline-block bg-red-800 text-white font-bold text-xl py-4 px-10 rounded-full shadow-lg hover:bg-red-900 hover:scale-105 transition-all duration-300"
-                >
-                  Jelentkezem
-                </button>
-              </div>
-            </div>
-            
-            {/* KÉP (mobilon második, asztalon a jobb oldalon) */}
-            <div className="order-2 md:order-2 flex justify-center items-center w-full relative mb-4 md:mb-0">
-              <img 
-                src="/elso.png" 
-                alt="A vágyott állapot, szabadság" 
-                className="w-full max-w-[320px] md:max-w-[400px] h-auto object-contain rounded-2xl shadow-2xl shadow-[#eebf63]/20"
-              />
-            </div>
+    <div className="min-h-screen bg-[#faf8f5]">
+      <SEO
+        title="Vezetőképzés és vezetői tréning pszichológusokkal"
+        description="Egynapos vezetői workshopok pszichológusokkal: konfliktuskezelés, kommunikáció, stressz, delegálás. Vezetőfejlesztés a saját helyzeteiden. Díjmentes 30 perces interjú."
+        keywords="vezetőképzés, vezetői tréning, vezetőfejlesztés, vezetői tanfolyam, vezetői workshop, vezetői kommunikáció, konfliktuskezelés, delegálás, stresszkezelés, pszichológus"
+        image="/Polonyi_Tünde.jpg"
+        schema={SCHEMA}
+      />
 
-            {/* MOBIL EXTRA: Szöveg és gomb a kép alatt */}
-            <div className="order-3 md:hidden text-center flex flex-col items-center space-y-6 w-full">
-              <p className="text-lg text-gray-600 leading-relaxed">
-                Ha vezetőként - vagy vezetővé válás előtt - folyamatos nyomás alatt működsz, és közben nehéz megtartani a határokat, a fókuszt és az egyensúlyt, az nem véletlen. Az előzetes díjmentes konzultáción segítünk ránézni arra, hol csúszik el most a működésed.
+      {/* KARCSÚ FEJLÉC: logó (nem link) + egy gomb, menü nélkül */}
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-[#eebf63]/30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-20 flex items-center justify-between gap-4">
+          <img src="/logo.svg" alt="SoulMind Academy" className="h-11 md:h-14 w-auto" />
+          {cta('Jelentkezem a díjmentes vezetői interjúra', 'hidden md:inline-flex !text-base !py-2.5 !px-5 !shadow-none')}
+        </div>
+      </header>
+
+      {/* 1. HERO (minta: sablonbank 61257): világos, finom átmenet, vastag serif cím, arany körvonalas, aszimmetrikus sarkú fotókeret */}
+      <section className="relative overflow-hidden bg-[linear-gradient(115deg,#faf8f5_0%,#ffffff_48%,#f3f5f8_100%)]">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 lg:py-20 grid md:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)] gap-10 md:gap-10 lg:gap-14 items-center">
+          <div className="text-center md:text-left">
+            <h1 className="font-serif font-black text-dark text-[1.6rem] leading-[1.38] md:text-[2.2rem] lg:text-[2.5rem] md:leading-[1.28] [text-wrap:balance]">
+              Tudod, hogyan kell delegálni, visszajelzést adni, konfliktust kezelni.{' '}
+              <span className="block mt-2 md:mt-3 md:pl-8 font-bold text-red-800">{nb('Akkor miért te ülsz még este hétkor a csapat feladatai fölött?')}</span>
+            </h1>
+            <p className="mt-6 text-lg md:text-[1.15rem] lg:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+              {nb('Ennek oka van, és nem az, hogy keveset tanultál. A SoulMind Academy pszichológusai egynapos workshopokon abban segítenek, hogy meglásd, mi dönt helyetted a nehéz vezetői pillanatokban, és a saját helyzeteiden gyakorold, mit csinálnál másképp. Az első lépés egy díjmentes, 30 perces online vezetői interjú.')}
+            </p>
+            <div className="mt-8">
+              {cta(nb('Jelentkezem a díjmentes vezetői interjúra'), 'w-full sm:w-auto md:!text-xl md:!py-5 md:!px-10')}
+              <p className="mt-4 text-sm text-gray-500 max-w-md mx-auto md:mx-0 [text-wrap:pretty]">
+                {nb('Az űrlap kitöltése után a naptárból választasz időpontot az interjúhoz. Pár perc az egész, és semmire nem kötelez.')}
               </p>
-              <button 
-                onClick={scrollToForm}
-                className="inline-block bg-red-800 text-white font-bold text-lg py-4 px-8 rounded-full shadow-lg hover:bg-red-900 hover:scale-105 transition-all duration-300 w-full max-w-[300px]"
-              >
-                Jelentkezem
-              </button>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[320px] md:max-w-none">
+            <div className="bg-white border border-[#c9962c] rounded-[30px_30px_120px_30px] md:rounded-[35px_35px_150px_35px] p-2.5 shadow-[0_24px_50px_-28px_rgba(15,23,42,0.45)]">
+              <img
+                src="/hero-stock.jpg"
+                alt="Vezető este az irodában, a laptopja fölött"
+                className="w-full aspect-[4/5] object-cover object-[50%_30%] rounded-[22px_22px_110px_22px] md:rounded-[26px_26px_140px_26px]"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. PAIN POINTS SECTION */}
-      <section className="py-20 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:grid md:grid-cols-2 gap-8 md:gap-12 items-center">
-            
-            {/* Cím (Mindig legfelül) */}
-            <div className="md:col-span-2 text-center mb-8 md:mb-16">
-              <h2 className="text-3xl md:text-[2.5rem] font-bold text-dark leading-tight tracking-normal max-w-4xl mx-auto relative inline-block">
-                <span className="relative z-10">Ismerős, hogy állandó rajtad a nyomás, a felelősség és közben egyre kevesebb szabadságod marad a saját életedben?</span>
-                <span className="absolute bottom-1 left-0 w-full h-4 bg-[#eebf63]/30 -z-10 rounded-full blur-sm"></span>
-              </h2>
-            </div>
-            
-            {/* Kép mobilon második */}
-            <div className="order-2 md:order-1 flex justify-center items-center w-full">
-              <img 
-                src="/masodik.png" 
-                alt="A stresszes vezető" 
-                className="w-full max-w-[320px] md:max-w-[400px] h-auto object-contain rounded-2xl shadow-xl shadow-[#eebf63]/10"
-              />
-            </div>
-            
-            {/* Felsorolás mobilon harmadik */}
-            <div className="order-3 md:order-2 space-y-6 bg-[#faf8f5] p-6 md:p-8 rounded-2xl border border-[#eebf63]/20 shadow-sm">
-              <ul className="space-y-6">
-                <li className="flex items-start gap-4">
-                  <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
-                  <p className="text-gray-700 text-lg leading-relaxed">
-                    <strong className="text-dark">Sokszor inkább te oldasz meg mindent</strong>, mert nehéz kiadni a feladatokat a kezedből.
-                  </p>
-                </li>
-                <li className="flex items-start gap-4">
-                  <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
-                  <p className="text-gray-700 text-lg leading-relaxed">
-                    <strong className="text-dark">Kommunikációs helyzetekben</strong> - egy megbeszélés vagy nehéz beszélgetés után - még sokáig visszapörgeted a mondatokat.
-                  </p>
-                </li>
-                <li className="flex items-start gap-4">
-                  <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
-                  <p className="text-gray-700 text-lg leading-relaxed">
-                    <strong className="text-dark">Stresszhelyzetben kapkodsz</strong> vagy épp lefagysz, és nem tudsz tisztán reagálni.
-                  </p>
-                </li>
-                <li className="flex items-start gap-4">
-                  <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
-                  <p className="text-gray-700 text-lg leading-relaxed">
-                    <strong className="text-dark">Folyamatos nyomás alatt működsz</strong>, és szinte nincs valódi leállás.
-                  </p>
-                </li>
-                <li className="flex items-start gap-4">
-                  <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" />
-                  <p className="text-gray-700 text-lg leading-relaxed">
-                    <strong className="text-dark">A munka-magánélet egyensúly felborul:</strong> akkor is a feladatokon jár az agyad, amikor már pihennél.
-                  </p>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. SOLUTION / DESIRED STATE SECTION */}
-      <section className="py-24 bg-[#faf8f5]">
+      {/* 2. FELISMERÉS: arany keretes lebegő kártyák, piros X ikonnal */}
+      <section className="py-16 md:py-24 bg-[#faf8f5]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl md:text-[2.5rem] font-bold text-center text-dark mb-14 leading-tight tracking-normal relative inline-block w-full">
-            Képzeld el, hogy már nem az az ember vagy, akit csak a felelősség és a feladatok irányítanak
-            <div className="w-24 h-1 bg-[#eebf63] mx-auto mt-6 rounded-full"></div>
-          </h2>
-          
-          <div className="bg-white rounded-3xl shadow-xl shadow-[#eebf63]/10 p-8 md:p-12 border border-[#eebf63]/20">
-            <ul className="space-y-6">
-              <li className="flex items-start gap-4">
-                <CheckCircle2 className="w-7 h-7 text-green-500 flex-shrink-0 mt-1" />
-                <p className="text-gray-700 text-lg leading-relaxed">
-                  Egy olyan vezető vagy, aki rendszert épít és nem roskad össze alatta.
+          <div className="max-w-3xl mx-auto text-center">
+            <H2>{nb('Van egy beszélgetés, amit hetek óta tolsz magad előtt?')}</H2>
+            <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+              {nb('Tudod, hogy meg kell tartanod. Nagyjából azt is tudod, mit kellene mondanod. Mégis minden héten akad egy jó ok, hogy miért ne most.')}
+            </p>
+          </div>
+          <div className="mt-12 grid md:grid-cols-2 gap-5 md:gap-x-8 md:gap-y-6">
+            {SCENES.map((s, i) => (
+              <div key={s} className={`flex gap-5 min-w-0 bg-white rounded-[28px] border border-[#eebf63]/70 shadow-[0_14px_34px_-22px_rgba(15,23,42,0.4)] p-6 md:p-8 ${i % 2 === 1 ? 'md:translate-y-8' : ''}`}>
+                <XCircle className="w-6 h-6 text-red-600 flex-shrink-0 mt-1" strokeWidth={2.25} aria-hidden="true" />
+                <p className="text-lg text-gray-700 leading-relaxed [text-wrap:pretty]">{nb(s)}</p>
+              </div>
+            ))}
+          </div>
+          <div className="hidden md:block h-8" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      {/* Belső mondatok: kiemelt idézet-sáv */}
+      <section className="py-14 md:py-20 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="text-lg md:text-xl text-gray-700">Ilyenkor jönnek a mondatok, amiket senkinek nem mondasz&nbsp;ki:{' '}</p>
+          <div className="mt-8 grid md:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(0,1.1fr)] divide-y md:divide-y-0 md:divide-x divide-[#eebf63]/60">
+            {[['„Hogyan mondjam el úgy,', 'hogy célba érjen?”'], ['„Hol rontottam el?”'], ['„Biztos velem van a baj.”']].map((q) => (
+              <p key={q[0]} className="font-serif italic text-xl md:text-[1.4rem] leading-snug text-dark px-4 lg:px-8 py-6 md:py-3 flex items-center justify-center">{q.length > 1 ? <span>{q[0]}{' '}<br />{q[1]}</span> : q[0]}{' '}</p>
+            ))}
+          </div>
+          <p className="mt-10 max-w-3xl mx-auto text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+            {nb('Akartad ezt a pozíciót. Most itt vagy, és mindenki azt várja, hogy tudd, mit csinálsz. Jó esetben a környezeted annyit mond: „Meg tudod csinálni.” Csak azt nem mondja meg senki, hogyan.')}
+          </p>
+        </div>
+      </section>
+
+      {/* 3. MIÉRT NEM ELÉG A TUDÁS */}
+      <section className="py-16 md:py-24 bg-[#faf8f5]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] gap-10 md:gap-16 items-start">
+          <div className="text-center md:text-left">
+            <H2>{nb('Nem az a gond, hogy nem tudod, mit kellene csinálni')}</H2>
+            <div className="mt-6 space-y-5 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+              <p>{nb('Valószínűleg már voltál vezetői vagy kommunikációs tréningen. Olvastál a delegálásról, a visszajelzésről, az asszertív kommunikációról. Talán a ChatGPT-vel is megírattad, hogyan add át a kényes visszajelzést, és kaptál egy egészen jó forgatókönyvet. A beszélgetést mégsem tartottad meg. Vagy megtartottad, de nem úgy sikerült, ahogy eltervezted.')}</p>
+              <p>{nb('Ennek oka van. Egy nehéz helyzetben nem a tudásod reagál először, hanem a megszokott reakciód. Mielőtt elővennéd a technikát, már eldőlt benned valami:')}</p>
+            </div>
+          </div>
+          <div className="space-y-4 md:pt-2">
+            {BELIEFS.map(([b, rest]) => (
+              <div key={b} className="bg-white rounded-[28px] border border-[#eebf63]/70 p-6 text-center">
+                <p className="text-lg text-gray-700 leading-relaxed">
+                  <strong className="block font-serif text-dark text-xl mb-2">{nb(b)}</strong>{' '}
+                  {nb(rest)}
                 </p>
-              </li>
-              <li className="flex items-start gap-4">
-                <CheckCircle2 className="w-7 h-7 text-green-500 flex-shrink-0 mt-1" />
-                <p className="text-gray-700 text-lg leading-relaxed">
-                  Kimondod, amit kell, amikor kell (pl. nehéz döntés esetén nem halogatsz).
-                </p>
-              </li>
-              <li className="flex items-start gap-4">
-                <CheckCircle2 className="w-7 h-7 text-green-500 flex-shrink-0 mt-1" />
-                <p className="text-gray-700 text-lg leading-relaxed">
-                  Kifejezetten jól működsz nyomás alatt (pl. egy fontos megbeszélésen laza vagy és céltudatos).
-                </p>
-              </li>
-              <li className="flex items-start gap-4">
-                <CheckCircle2 className="w-7 h-7 text-green-500 flex-shrink-0 mt-1" />
-                <p className="text-gray-700 text-lg leading-relaxed">
-                  Természetes számodra, hogy megtartod a határaid (pl. családi nyaraláson el tudod engedni a munkát).
-                </p>
-              </li>
-              <li className="flex items-start gap-4">
-                <CheckCircle2 className="w-7 h-7 text-green-500 flex-shrink-0 mt-1" />
-                <p className="text-gray-700 text-lg leading-relaxed">
-                  Kézben tartod, amit csinálsz (nyugodtan indul a napod és nyugodtan alszol el).
-                </p>
-              </li>
-              <li className="flex items-start gap-4">
-                <CheckCircle2 className="w-7 h-7 text-green-500 flex-shrink-0 mt-1" />
-                <p className="text-gray-700 text-lg leading-relaxed">
-                  Egy olyan emberré válsz, aki egyszerre vezet és él.
-                </p>
-              </li>
-            </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 text-center">
+          <p className="text-lg md:text-xl text-dark font-medium leading-relaxed [text-wrap:pretty]">
+            {nb('A legtöbb tréning azt tanítja meg, mit csinálj. Azt nem, hogy mi történik benned abban a pillanatban, amikor csinálnod kellene. Ezért felejtődik el néhány hét alatt még a jó tananyag is: tudod, de a döntő pillanatban mégsem azt használod.')}
+          </p>
+        </div>
+      </section>
+
+      {/* 4. HA MINDEN ÍGY MARAD: fehér sáv */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div>
+            <H2>{nb('Mi történik, ha minden így marad?')}</H2>
+            <div className="mt-8 space-y-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+              <p>{nb('Valószínűleg semmi látványos. A halogatott beszélgetés halogatott marad. A visszatérő konfliktus visszatér. A feladatok, amiket nem adsz ki, nálad maradnak, és velük együtt az esti órák is.')}</p>
+              <p>{nb('Közben beállnak a rutinok. Megszokod, hogy így megy, és a csapat is megszokja. Ami a felszín alatt nincs rendezve, az nem tűnik el, hanem lassan mélyül, mint egy repedés, amire senki nem néz rá.')}</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 4. BOOKING FORM SECTION (The Original Form) */}
-      <section id="jelentkezes-urlap" className="py-20 bg-white scroll-mt-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="text-center mb-10">
-            <h2 className="text-3xl md:text-4xl font-bold text-dark mb-4">
-              Jelentkezz a vezetői konzultációra (díjmentes)
-            </h2>
-            <p className="text-xl text-gray-600">
-              Legyél egy olyan vezető, aki határozottan reagál nehéz helyzetekben
+      {/* 5. A WORKSHOP */}
+      <section className="py-16 md:py-24 bg-[#faf8f5]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mx-auto text-center">
+            <H2>{nb('Egy nap, ami a te vezetői helyzeteidről szól')}</H2>
+            <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+              {nb('A SoulMind Academy workshopjait pszichológusok és kutatók tartják, akik vezetőkkel dolgoznak. Minden workshop egy önálló, egynapos alkalom (9:00–14:00), és két, egymással összefüggő témán vezet végig.')}
             </p>
           </div>
 
-          <div className="bg-gray-50 rounded-2xl shadow-lg border border-gray-200 overflow-hidden">
-            <div className="p-8 border-b border-gray-200 bg-white">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-gray-200">
-                <div className="pt-4 md:pt-0">
-                  <div className="w-10 h-10 mx-auto bg-red-100 text-red-800 font-bold rounded-full flex items-center justify-center mb-3">1</div>
-                  <h4 className="font-bold text-dark">Töltsd ki az űrlapot</h4>
-                  <p className="text-sm text-gray-500 mt-1">Néhány rövid válasszal, hogy lássuk hol tartasz most.</p>
+          <div className="mt-12 grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-8 lg:gap-12 items-start">
+            <div className="bg-dark text-white rounded-[12px] p-7 md:p-9 text-center lg:text-left">
+              <h3 className="font-serif text-2xl font-bold text-[#eebf63]">Témáink között van például</h3>
+              <ul className="mt-6 space-y-3">
+                {TOPICS.map((t) => (
+                  <li key={t} className="flex items-center justify-center lg:justify-start gap-3 text-lg">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#eebf63] flex-shrink-0" aria-hidden="true"></span>
+                    <span>{t}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="grid gap-6">
+              {FEATURES.map(([b, rest]) => (
+                <div key={b} className="flex gap-4 min-w-0">
+                  <DoneMark />
+                  <p className="text-lg text-gray-700 leading-relaxed [text-wrap:pretty]"><strong className="text-dark">{b}</strong> {nb(rest)}</p>
                 </div>
-                <div className="pt-4 md:pt-0">
-                  <div className="w-10 h-10 mx-auto bg-red-100 text-red-800 font-bold rounded-full flex items-center justify-center mb-3">2</div>
-                  <h4 className="font-bold text-dark">Foglalj időpontot</h4>
-                  <p className="text-sm text-gray-500 mt-1">Válaszd ki a számodra megfelelő időpontot a naptárból.</p>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-12 grid md:grid-cols-2 gap-6 items-stretch">
+            <p className="bg-white rounded-[12px] p-6 md:p-7 text-lg text-gray-700 leading-relaxed text-center shadow-sm [text-wrap:pretty]">
+              <strong className="text-dark">A nap végén összefoglalót kapsz,</strong> {nb('amit a munkád során újra elővehetsz, és tételesen végignézheted, miben fejlődnél tovább. A workshopok egymásra építhetők, de mindegyik önmagában is kerek.')}
+            </p>
+            <p className="bg-white border border-[#eebf63] rounded-[12px] p-6 md:p-7 text-lg text-dark leading-relaxed flex flex-col items-center justify-center text-center gap-3 [text-wrap:pretty]">
+              <CalendarDays className="w-8 h-8 text-[#c9962c]" aria-hidden="true" />
+              <span>{nb('A következő tervezett alkalmak: 2027. január 8. és január 29., utána februárban, márciusban és májusban.')}</span>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. AZ INTERJÚ: lépcső */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mx-auto text-center">
+            <H2>{nb('Az első lépés: egy 30 perces vezetői interjú')}</H2>
+            <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+              {nb('Mielőtt workshopra jönnél, beszélünk egy fél órát, online, Google Meeten vagy Signalon. Ez díjmentes, és semmire nem kötelez. Azért csináljuk, hogy a workshopon tényleg a te helyzeteiddel tudjunk dolgozni.')}
+            </p>
+          </div>
+          <ol className="mt-12 grid md:grid-cols-3 gap-6 relative">
+            <span className="hidden md:block absolute top-6 left-[16%] right-[16%] h-px bg-[#eebf63]" aria-hidden="true"></span>
+            {INTERVIEW.map(([q, a], i) => (
+              <li key={q} className="relative text-center min-w-0">
+                <span className="relative mx-auto w-12 h-12 rounded-full bg-white border-2 border-[#eebf63] text-dark font-serif font-bold text-lg flex items-center justify-center" aria-hidden="true">{i + 1}</span>
+                <div className="mt-5 bg-[#faf8f5] rounded-[12px] p-6 h-[calc(100%-4.25rem)]">
+                  <h3 className="font-serif text-xl font-bold text-dark mb-3">{q}</h3>{' '}
+                  <p className="text-gray-700 text-lg leading-relaxed [text-wrap:pretty]">{nb(a)}</p>
                 </div>
-                <div className="pt-4 md:pt-0">
-                  <div className="w-10 h-10 mx-auto bg-red-100 text-red-800 font-bold rounded-full flex items-center justify-center mb-3">3</div>
-                  <h4 className="font-bold text-dark">Várd az emailt</h4>
-                  <p className="text-sm text-gray-500 mt-1">A részleteket és a megerősítést emailben fogod megkapni.</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-12 text-center">
+            {cta(nb('Jelentkezem a díjmentes vezetői interjúra'), 'w-full sm:w-auto')}
+          </div>
+        </div>
+      </section>
+
+      {/* 7. ŐSZINTÉN */}
+      <section className="py-16 md:py-24 bg-[#faf8f5]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <H2>{nb('Amit őszintén előre elmondunk')}</H2>
+          <div className="mt-8 space-y-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+            <p>{nb('Egyetlen interjú vagy workshop nem oldja meg végleg a konfliktust, és nem teszi egyik napról a másikra jobbá a csapatod teljesítményét. Ezt tisztességesen senki nem ígérheti meg.')}</p>
+            <p className="text-dark font-medium">{nb('Amit igen: hogy tisztábban látod a helyzetet és benne magadat, és tudod, mi a következő lépés. Sokszor éppen ez hiányzik ahhoz, hogy egy hetek óta halogatott beszélgetés végre megtörténjen.')}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 8. KINEK SZÓL */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <H2 className="text-center">{nb('Kinek szól, és kinek nem?')}</H2>
+          <div className="mt-10 grid md:grid-cols-2 gap-6">
+            <div className="bg-[#faf8f5] rounded-[12px] border border-[#eebf63]/60 p-7 md:p-8 space-y-6 min-w-0">
+              {FOR_YOU.map(([b, rest]) => (
+                <div key={b} className="flex gap-4">
+                  <DoneMark />
+                  <p className="text-lg text-gray-700 leading-relaxed [text-wrap:pretty]"><strong className="text-dark">{b}</strong> {nb(rest)}</p>
                 </div>
-              </div>
-              <div className="mt-6 text-[15px] leading-relaxed text-center text-gray-700 bg-[#fffdf0] p-5 rounded-xl border border-[#eebf63]/40 font-medium shadow-inner">
-                * A jelentkezőket szűrjük, ezért kérlek egyértelműen fogalmazz az űrlapon. A beszélgetésen ránézünk a jelenlegi helyzetedre, és megmutatjuk, milyen irányba tudsz elindulni.
-                <br/><br/>
-                <span className="text-dark font-bold underline decoration-[#eebf63] decoration-2 underline-offset-4">FONTOS:</span> Csak akkor jelentkezz, ha ténylegesen szeretnél fejlődni, elkötelezett vagy és rászánod az időt.
+              ))}
+            </div>
+            <div className="rounded-[12px] p-7 md:p-8 border border-gray-300 space-y-6 min-w-0">
+              {NOT_FOR_YOU.map(([b, rest]) => (
+                <div key={b} className="flex gap-4">
+                  <span aria-hidden="true" className="mt-1 flex-shrink-0 w-6 h-6 rounded-[6px] border-[1.5px] border-gray-400 flex items-center justify-center">
+                    <X className="w-4 h-4 text-gray-500" strokeWidth={2.5} />
+                  </span>
+                  <p className="text-lg text-gray-600 leading-relaxed [text-wrap:pretty]"><strong className="text-dark">{b}</strong> {nb(rest)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 9. VÉLEMÉNYEK */}
+      <section className="py-16 md:py-24 bg-[#faf8f5]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <H2 className="text-center">{nb('Akik már részt vettek a workshopon')}</H2>
+          <div className="mt-10 grid md:grid-cols-2 gap-6">
+            {QUOTES.map((q) => (
+              <blockquote key={q.name} className="bg-white rounded-[12px] p-7 md:p-9 text-center shadow-sm">
+                <span className="block font-serif text-5xl leading-none text-[#eebf63]" aria-hidden="true">„</span>
+                <p className="mt-5 font-serif italic text-lg text-gray-800 leading-relaxed [text-wrap:pretty]">{nb(q.text)}</p>
+                <footer className="mt-6">
+                  <span className="block font-bold text-dark">{q.name}</span>
+                  <span className="block text-sm text-gray-600">{nb(q.role)}</span>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+          {reviews && reviews.length > 0 && (
+            <div className="mt-12 columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6">
+              {reviews.map((rev) => (
+                <div key={rev.id} className="break-inside-avoid shadow-md rounded-[12px] overflow-hidden border border-gray-200 bg-white">
+                  <img src={rev.image_path} alt={rev.alt_text || 'Ügyfélvélemény'} className="w-full h-auto object-contain pointer-events-none" loading="lazy" />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 10. KIK VAGYUNK */}
+      <section className="py-16 md:py-24 bg-white">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <img src="/tunde-hero.jpg" alt="Dr. Polonyi Tünde Éva" loading="lazy" className="mx-auto w-28 h-28 md:w-32 md:h-32 rounded-full object-cover object-[50%_18%] ring-2 ring-[#eebf63] ring-offset-4 ring-offset-white" />
+          <H2 className="mt-6">Kik vagyunk?</H2>
+          <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+            <strong className="text-dark">Dr. Polonyi Tünde Éva vagyok, okleveles pszichológus.</strong> {nb('Több évtizedig kutatóként és oktatóként dolgoztam, ma ezt a tudást a vezetők fejlesztésében is használom. A munkahelyi stressz, a kiégés megelőzése, a mentális jóllét és az egész életen át tartó tanulás az a terület, ahol otthon vagyok. Hiszem, hogy a jó vezető önmagát ismeri a legjobban, és ezt a tudást tudatosan használja arra, hogy a csapatát emberségesen, lendületesen és eredményesen támogassa.')}
+          </p>
+          <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
+            {nb('A SoulMind Academy csapatában munka- és szervezetpszichológusok, a vezetői mentálhigiénét és innovációt kutató doktoranduszok és viselkedéselemzők dolgoznak velem.')}
+          </p>
+        </div>
+      </section>
+
+      {/* 11. GYIK */}
+      <section className="py-16 md:py-24 bg-[#faf8f5]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <H2 className="text-center">Gyakori kérdések</H2>
+          <div className="mt-10 divide-y divide-gray-200 border-y border-gray-200">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group">
+                <summary className="flex items-center justify-between gap-4 cursor-pointer list-none py-5 md:py-6 font-serif text-lg md:text-xl font-bold text-dark [&::-webkit-details-marker]:hidden">
+                  <span className="[text-wrap:balance]">{nb(q)}</span>
+                  <span className="flex-shrink-0 w-8 h-8 rounded-full bg-white border border-[#eebf63]/70 flex items-center justify-center" aria-hidden="true">
+                    <Plus className="w-4 h-4 text-red-800 transition-transform group-open:rotate-45" strokeWidth={2.5} />
+                  </span>
+                </summary>
+                <p className="pb-6 pr-12 text-lg text-gray-700 leading-relaxed [text-wrap:pretty]">{nb(a)}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 12. ZÁRÁS + ŰRLAP: az oldal egyetlen sötét sávja, benne a fehér űrlap */}
+      <section id="jelentkezes-urlap" className="py-16 md:py-24 bg-dark scroll-mt-16 md:scroll-mt-20">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto">
+            <H2 light>{nb('Kezdd azzal az egy helyzettel, ami most a legjobban feszít')}</H2>
+            <span className="block w-16 h-1 bg-[#eebf63] rounded-full mt-6 mx-auto" aria-hidden="true"></span>
+            <p className="mt-6 text-lg md:text-xl text-gray-300 leading-relaxed [text-wrap:pretty]">
+              {nb('Nem kell a teljes vezetői működésedet átalakítanod. Elég egyetlen helyzet: egy beszélgetés, egy kolléga, egy feladat. Mondd el a 30 perces interjún, és megnézzük, merre tovább. Díjmentes, és semmire nem kötelez.')}
+            </p>
+          </div>
+
+          <div className="mt-10 bg-white rounded-[12px] shadow-2xl overflow-hidden">
+            <div className="px-6 md:px-10 pt-8 md:pt-10 text-center">
+              <h3 className="font-serif text-2xl md:text-[1.75rem] font-bold text-dark [text-wrap:balance]">{nb('Jelentkezem a díjmentes vezetői interjúra')}</h3>
+              <div className="flex items-center justify-center mt-6 max-w-[180px] mx-auto" aria-hidden="true">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold transition-colors ${step === 1 ? 'bg-red-800 text-white' : 'bg-[#eebf63] text-dark'}`}>1</div>
+                <div className={`h-1 flex-1 mx-2 rounded-full transition-colors ${step === 2 ? 'bg-red-800' : 'bg-gray-200'}`}></div>
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold transition-colors ${step === 2 ? 'bg-red-800 text-white' : 'bg-gray-200 text-gray-500'}`}>2</div>
               </div>
             </div>
 
-            <div className="p-8 bg-white">
-              <div className="flex items-center justify-center mb-8 max-w-sm mx-auto">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors ${step === 1 ? 'bg-red-800 text-white shadow-md scale-110' : 'bg-green-500 text-white'}`}>1</div>
-                <div className={`h-1.5 flex-1 mx-2 rounded-full transition-colors ${step === 2 ? 'bg-red-800' : 'bg-gray-200'}`}></div>
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold transition-colors ${step === 2 ? 'bg-red-800 text-white shadow-md scale-110' : 'bg-gray-200 text-gray-500'}`}>2</div>
-              </div>
-
+            <div className="p-6 md:p-10">
               <form onSubmit={handleSubmit} className="space-y-6">
                 {step === 1 && (
                   <div className="space-y-5 animate-fade-in">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Vezetéknév *</label>
-                    <input type="text" name="lastName" required value={formData.lastName} onChange={handleInputChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Keresztnév *</label>
-                    <input type="text" name="firstName" required value={formData.firstName} onChange={handleInputChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-                  </div>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Email cím *</label>
-                    <input type="email" name="email" required value={formData.email} onChange={handleInputChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700">Telefonszám *</label>
-                    <input type="tel" name="phone" required value={formData.phone} onChange={handleInputChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-                  </div>
-                </div>
+                    <fieldset>
+                      <legend className="block text-base font-bold text-dark">Név</legend>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input type="text" name="lastName" aria-label="Vezetéknév" placeholder="Vezetéknév" autoComplete="family-name" required value={formData.lastName} onChange={handleInputChange} className={inputClass} />
+                        <input type="text" name="firstName" aria-label="Keresztnév" placeholder="Hogyan szólíthatunk?" autoComplete="given-name" required value={formData.firstName} onChange={handleInputChange} className={inputClass} />
+                      </div>
+                    </fieldset>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Milyen típusú cégnél dolgozol? *</label>
-                  <input type="text" name="companyType" required value={formData.companyType} onChange={handleInputChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-                </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label htmlFor="jel-email" className="block text-base font-bold text-dark">E-mail cím</label>
+                        <input id="jel-email" type="email" name="email" placeholder="pelda@email.hu" autoComplete="email" required value={formData.email} onChange={handleInputChange} className={inputClass} />
+                      </div>
+                      <div>
+                        <label htmlFor="jel-phone" className="block text-base font-bold text-dark">Telefonszám</label>
+                        <input id="jel-phone" type="tel" name="phone" placeholder="+36 …" autoComplete="tel" required value={formData.phone} onChange={handleInputChange} className={inputClass} />
+                      </div>
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Jelenleg mi a legnagyobb kihívás számodra? *</label>
-                  <textarea name="biggestChallenge" rows="4" required value={formData.biggestChallenge} onChange={handleInputChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"></textarea>
-                </div>
+                    <div>
+                      <label htmlFor="jel-company" className="block text-base font-bold text-dark">Milyen cégnél és milyen szerepben vezetsz?</label>
+                      <input id="jel-company" type="text" name="companyType" placeholder="Pl. 40 fős cég, 6 fős csapatot vezetek" required value={formData.companyType} onChange={handleInputChange} className={inputClass} />
+                    </div>
 
-                <div className="flex items-center">
-                  <input type="checkbox" name="acceptGdpr" required checked={formData.acceptGdpr} onChange={handleInputChange} className="h-4 w-4 text-red-800 focus:ring-red-800 border-gray-300 rounded" />
-                  <label className="ml-2 block text-sm text-gray-900">
-                    Elfogadom az <a href="/adatkezelesi_tajekoztato.pdf" target="_blank" className="text-red-800 underline">Adatkezelési tájékoztatóban</a> foglaltakat *
-                  </label>
-                </div>
+                    <div>
+                      <label htmlFor="jel-challenge" className="block text-base font-bold text-dark">Melyik helyzet feszít most a legjobban?</label>
+                      <textarea id="jel-challenge" name="biggestChallenge" rows="4" placeholder="Pár szóban is elég" required value={formData.biggestChallenge} onChange={handleInputChange} className={inputClass}></textarea>
+                    </div>
 
-                <button type="submit" className="w-full bg-red-800 text-white py-4 px-4 rounded-[8px] hover:bg-red-900 transition-colors font-bold text-lg shadow-lg flex items-center justify-center gap-2 mt-8">
-                  Tovább az időpontfoglaláshoz <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
+                    <div className="flex items-start gap-3">
+                      <input id="jel-gdpr" type="checkbox" name="acceptGdpr" required checked={formData.acceptGdpr} onChange={handleInputChange} className="h-5 w-5 mt-0.5 text-red-800 focus:ring-red-800 border-gray-300 rounded flex-shrink-0" />
+                      <label htmlFor="jel-gdpr" className="text-base text-gray-800">
+                        Elolvastam és elfogadom az <a href="/adatkezelesi_tajekoztato.pdf" target="_blank" rel="noopener noreferrer" className="text-red-800 underline">Adatkezelési tájékoztatót</a>.
+                      </label>
+                    </div>
+
+                    <div className="pt-4 space-y-3">
+                      <button type="submit" className="w-full bg-red-800 text-white py-4 px-4 rounded-full hover:bg-red-900 transition-colors font-bold text-lg shadow-lg flex items-center justify-center gap-2">
+                        Tovább az időpontválasztáshoz <ChevronRight className="w-5 h-5" aria-hidden="true" />
+                      </button>
+                      <p className="text-sm text-gray-500 text-center [text-wrap:pretty]">
+                        {nb('A következő lépésben kiválasztod a neked megfelelő időpontot az interjúhoz.')}
+                      </p>
+                    </div>
+                  </div>
                 )}
 
                 {step === 2 && (
                   <div className="space-y-6 animate-fade-in">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div>
-                    <h3 className="text-lg font-medium mb-4">Válassz napot</h3>
-                    <Calendar 
-                      onChange={handleDateChange} 
-                      value={formData.bookingDate}
-                      minDate={new Date()}
-                      tileDisabled={tileDisabled}
-                      className="border-none shadow-sm rounded-lg p-2 w-full"
-                      locale="hu-HU"
-                    />
-                  </div>
-                  
-                  <div>
-                    <h3 className="text-lg font-medium mb-4">Válassz időpontot</h3>
-                    {formData.bookingDate ? (
-                      <div className="grid grid-cols-2 gap-2">
-                        {availableTimes.map((time) => {
-                          const hour = parseInt(time.split(':')[0], 10);
-                          const nextHour = `${(hour + 1).toString().padStart(2, '0')}:00`;
-                          const timeRange = `${time} - ${nextHour}`;
-                          return (
-                            <button
-                              key={time}
-                              type="button"
-                              onClick={() => handleTimeSelect(time)}
-                              className={`p-3 text-center border rounded-md transition-colors ${
-                                formData.bookingTime === time 
-                                  ? 'bg-red-800 text-white border-red-800' 
-                                  : 'border-gray-300 hover:border-red-800 hover:text-red-800'
-                              }`}
-                            >
-                              {timeRange}
-                            </button>
-                          );
-                        })}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div>
+                        <h4 className="text-lg font-medium mb-4">Válassz napot</h4>
+                        <Calendar
+                          onChange={handleDateChange}
+                          value={formData.bookingDate}
+                          minDate={new Date()}
+                          tileDisabled={tileDisabled}
+                          className="border-none shadow-sm rounded-lg p-2 w-full"
+                          locale="hu-HU"
+                        />
                       </div>
-                    ) : (
-                      <p className="text-gray-500 italic">Kérlek, előbb válassz egy napot a naptárban.</p>
-                    )}
-                  </div>
-                </div>
+                      <div>
+                        <h4 className="text-lg font-medium mb-4">Válassz időpontot</h4>
+                        {formData.bookingDate ? (
+                          <div className="grid grid-cols-2 gap-2">
+                            {availableTimes.map((time) => {
+                              const [h, m] = time.split(':').map(Number);
+                              // Fix interjú-időpontnál 30 perces sáv (az interjú 30 perc), egyébként egész órás
+                              const veg = h * 60 + m + (fixIdopontAktiv() ? 30 : 60);
+                              const nextHour = `${String(Math.floor(veg / 60)).padStart(2, '0')}:${String(veg % 60).padStart(2, '0')}`;
+                              return (
+                                <button
+                                  key={time}
+                                  type="button"
+                                  onClick={() => handleTimeSelect(time)}
+                                  className={`p-3 text-center border rounded-md transition-colors ${
+                                    formData.bookingTime === time
+                                      ? 'bg-red-800 text-white border-red-800'
+                                      : 'border-gray-300 hover:border-red-800 hover:text-red-800'
+                                  }`}
+                                >
+                                  {`${time} - ${nextHour}`}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-gray-500 italic">Kérlek, előbb válassz egy napot a naptárban.</p>
+                        )}
+                      </div>
+                    </div>
 
-                {errorMsg && (
-                  <div className="p-3 bg-red-100 text-red-700 rounded-md">
-                    {errorMsg}
-                  </div>
-                )}
+                    {errorMsg && <div className="p-3 bg-red-100 text-red-700 rounded-md">{errorMsg}</div>}
 
                     <div className="flex gap-4 pt-8 border-t border-gray-200">
                       <button type="button" onClick={() => setStep(1)} className="w-1/3 bg-gray-200 text-gray-800 py-3 px-4 rounded-[8px] hover:bg-gray-300 transition-colors font-bold disabled:opacity-50" disabled={isLoading}>
                         Vissza
                       </button>
-                      <button 
-                        type="submit" 
+                      <button
+                        type="submit"
                         disabled={!formData.bookingDate || !formData.bookingTime || isLoading}
                         className="w-2/3 bg-red-800 text-white py-3 px-4 rounded-[8px] hover:bg-red-900 transition-colors font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center shadow-lg"
                       >
-                        {isLoading ? (
-                          <span className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-white"></span>
-                        ) : 'Jelentkezés véglegesítése'}
+                        {isLoading ? <span className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-white"></span> : 'Jelentkezés véglegesítése'}
                       </button>
                     </div>
                   </div>
@@ -541,137 +685,6 @@ const Jelentkezes = () => {
           </div>
         </div>
       </section>
-
-      {/* 5. BENEFITS SECTION */}
-      <section className="py-24 bg-dark text-white relative overflow-hidden">
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-900 via-[#eebf63] to-red-900 opacity-50"></div>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-[2.5rem] font-bold mb-6 leading-tight tracking-normal text-white">
-              Nem a nyomás irányít, hanem képes leszel stabilan reagálni a helyzetekben
-            </h2>
-            <p className="text-xl text-gray-300 max-w-2xl mx-auto font-light">
-              Hogyan tudsz valóban stabil, szabad vezetővé válni a munkában anélkül, hogy közben kimerülnél?
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-gray-800/80 backdrop-blur-sm p-8 rounded-2xl border border-gray-700 hover:border-[#eebf63]/70 hover:shadow-lg hover:shadow-[#eebf63]/10 transition-all duration-300 group">
-              <div className="w-12 h-1 bg-[#eebf63] mb-6 rounded-full group-hover:w-16 transition-all duration-300"></div>
-              <h3 className="text-xl font-bold text-white mb-3 tracking-wide">Tiszta vezetői működés</h3>
-              <p className="text-gray-400 leading-relaxed">Átláthatóbbá válik, hogyan kommunikálsz, döntesz és vezetsz a mindennapokban.</p>
-            </div>
-            <div className="bg-gray-800/80 backdrop-blur-sm p-8 rounded-2xl border border-gray-700 hover:border-[#eebf63]/70 hover:shadow-lg hover:shadow-[#eebf63]/10 transition-all duration-300 group">
-              <div className="w-12 h-1 bg-[#eebf63] mb-6 rounded-full group-hover:w-16 transition-all duration-300"></div>
-              <h3 className="text-xl font-bold text-white mb-3 tracking-wide">Határozott keretek</h3>
-              <p className="text-gray-400 leading-relaxed">Megtanulod megtartani a határaidat anélkül, hogy folyamatos belső feszültséget éreznél.</p>
-            </div>
-            <div className="bg-gray-800/80 backdrop-blur-sm p-8 rounded-2xl border border-gray-700 hover:border-[#eebf63]/70 hover:shadow-lg hover:shadow-[#eebf63]/10 transition-all duration-300 group">
-              <div className="w-12 h-1 bg-[#eebf63] mb-6 rounded-full group-hover:w-16 transition-all duration-300"></div>
-              <h3 className="text-xl font-bold text-white mb-3 tracking-wide">Delegálás</h3>
-              <p className="text-gray-400 leading-relaxed">Nem mindent egyedül viszel és oldasz meg, így végre felszabadul a kapacitásod.</p>
-            </div>
-            <div className="bg-gray-800/80 backdrop-blur-sm p-8 rounded-2xl border border-gray-700 hover:border-[#eebf63]/70 hover:shadow-lg hover:shadow-[#eebf63]/10 transition-all duration-300 group">
-              <div className="w-12 h-1 bg-[#eebf63] mb-6 rounded-full group-hover:w-16 transition-all duration-300"></div>
-              <h3 className="text-xl font-bold text-white mb-3 tracking-wide">Egyensúly</h3>
-              <p className="text-gray-400 leading-relaxed">A vezetői szereped stabilizálása mellett a saját magánéleted is visszakerül a helyére.</p>
-            </div>
-          </div>
-          
-          <div className="mt-16 text-center">
-            <button 
-              onClick={scrollToForm}
-              className="inline-block bg-red-800 text-white font-bold text-lg py-4 px-8 rounded-full shadow-lg hover:bg-red-700 hover:scale-105 transition-transform duration-300"
-            >
-              Jelentkezem a konzultációra
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. ABOUT (RÓLAM) SECTION */}
-      <section className="py-24 bg-[#faf8f5]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div className="bg-white rounded-3xl p-8 md:p-12 lg:p-16 border border-[#eebf63]/20 shadow-2xl shadow-[#eebf63]/5 flex flex-col md:flex-row gap-12 md:gap-20 items-center">
-            
-            {/* KÉP és NÉV JOBB OLDALON (mobilon első lesz) */}
-            <div className="w-full md:w-[40%] flex-shrink-0 flex flex-col items-center order-1 md:order-2">
-              <h2 className="text-3xl md:text-4xl font-extrabold text-dark mb-6 tracking-normal text-center w-full">Dr. Polonyi Tünde</h2>
-              <div className="w-full max-w-[340px] rounded-3xl border-8 border-[#faf8f5] shadow-xl overflow-hidden bg-white">
-                <img 
-                  src="/Polonyi_Tünde.jpg" 
-                  alt="Dr. Polonyi Tünde" 
-                  className="w-full h-auto object-contain hover:scale-105 transition-transform duration-700"
-                  onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.parentElement.innerHTML = '<div class="w-full h-96 flex items-center justify-center text-gray-400 text-center px-4 bg-gray-100 font-medium">A /Polonyi_Tünde.jpg fájl nem található.</div>';
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* SZÖVEG BAL OLDALON (mobilon második lesz) */}
-            <div className="flex-1 space-y-8 order-2 md:order-1 pt-4 md:pt-16">
-              <p className="text-lg md:text-xl text-gray-700 leading-loose">
-                Olyan gyakorlati eszközöket adok át, amelyek növelik a vezetői hatékonyságot, fejlesztik a kommunikációt és az együttműködést, valamint támogatják a stresszkezelést és a rezilienciát.
-              </p>
-              <p className="text-lg md:text-xl text-dark font-medium leading-loose">
-                Célom, hogy pszichológusként segítsek megoldani a legnehezebb vezetői kihívásokat. A leghatékonyabb fegyverem az a tudás, amely lehetővé teszi a kiégés megelőzését és a mentális jóllét fejlesztését.
-              </p>
-              
-              <div className="bg-[#fffdf0] p-8 rounded-2xl border-l-4 border-[#eebf63] shadow-sm relative mt-10">
-                <span className="absolute -top-6 -left-2 text-6xl text-[#eebf63] opacity-30 font-serif">"</span>
-                <p className="text-lg md:text-xl text-gray-800 italic leading-relaxed font-serif relative z-10">
-                  Szakmai hitvallásom, hogy a jó vezető önmagát ismeri a legjobban – és e tudást tudatosan használja saját csapata emberséges, lendületes és eredményes támogatására.
-                </p>
-              </div>
-            </div>
-            
-          </div>
-        </div>
-      </section>
-
-      {/* REVIEWS SECTION (Only visible if there are review images uploaded) */}
-      {reviews && reviews.length > 0 && (
-        <section className="py-24 bg-white border-t border-[#eebf63]/20">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h2 className="text-3xl md:text-[2.5rem] font-bold text-center text-dark mb-16 leading-tight tracking-normal relative inline-block w-full">
-              Ügyfélvélemények
-              <div className="w-16 h-1 bg-[#eebf63] mx-auto mt-6 rounded-full"></div>
-            </h2>
-            
-            <div className="columns-1 sm:columns-2 lg:columns-3 gap-8 space-y-8">
-              {reviews.map((rev) => (
-                <div key={rev.id} className="break-inside-avoid shadow-lg rounded-2xl overflow-hidden border border-gray-200 bg-white">
-                  <img 
-                    src={rev.image_path} 
-                    alt={rev.alt_text || "Ügyfélvélemény"} 
-                    className="w-full h-auto object-contain pointer-events-none"
-                    loading="lazy"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 7. FINAL CTA SECTION */}
-      <section className="py-24 md:py-32 bg-[#faf8f5] text-center border-t border-gray-200">
-        <div className="max-w-4xl mx-auto px-4">
-          <h2 className="text-3xl md:text-5xl font-extrabold text-dark mb-10 leading-[1.3] tracking-normal">
-            Jelentkezz a vezetői konzultációra
-          </h2>
-          <button 
-            onClick={scrollToForm}
-            className="inline-block bg-red-800 text-white font-bold text-xl md:text-2xl py-5 px-10 rounded-full shadow-2xl hover:bg-red-900 hover:scale-105 transition-all duration-300"
-          >
-            Jelentkezem
-          </button>
-        </div>
-      </section>
-
     </div>
   );
 };
