@@ -132,11 +132,11 @@ serve(async (req) => {
       
       const clientHtmlContent = `
         <h3>Kedves ${record.first_name}!</h3>
-        <p>Köszönjük a jelentkezésedet a díjmentes vezetői konzultációra!</p>
+        <p>Köszönjük a jelentkezésedet a díjmentes vezetői interjúra!</p>
         
         <div class="highlight-box">
           <p style="margin:0;">A megadott időpontod jelenleg jóváhagyásra vár:<br>
-          <strong style="font-size: 18px; color: #111827;">${new Date(record.booking_datetime).toLocaleString('hu-HU')}</strong></p>
+          <strong style="font-size: 18px; color: #111827;">${new Date(record.booking_datetime).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong></p>
         </div>
 
         <p>Hamarosan jelentkezem a részletekkel.</p>
@@ -146,9 +146,9 @@ serve(async (req) => {
 
       // 1. Ügyfélnek visszaigazoló
       const clientEmailBody = {
-        from: 'SoulMind Konzultáció <info@soulmindacademy.eu>', // Hitelesített domain
+        from: 'SoulMind Academy <info@soulmindacademy.eu>', // Hitelesített domain
         to: [record.email],
-        subject: 'Sikeresen jelentkeztél az ingyenes vezetői konzultációra!',
+        subject: 'Sikeresen jelentkeztél a díjmentes vezetői interjúra!',
         html: createEmailHtml('Sikeres jelentkezés - SoulMind Academy', clientHtmlContent)
       }
 
@@ -173,7 +173,7 @@ serve(async (req) => {
           <p style="margin-top:0;"><strong>Név:</strong> ${record.first_name} ${record.last_name}</p>
           <p><strong>Email:</strong> <a href="mailto:${record.email}" style="color: #2563eb;">${record.email}</a></p>
           <p><strong>Telefonszám:</strong> ${record.phone}</p>
-          <p><strong>Időpont:</strong> <span style="color: #991b1b; font-weight: bold;">${new Date(record.booking_datetime).toLocaleString('hu-HU')}</span></p>
+          <p><strong>Időpont:</strong> <span style="color: #991b1b; font-weight: bold;">${new Date(record.booking_datetime).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></p>
           <p><strong>Cégtípus:</strong> ${record.company_type}</p>
           <p style="margin-bottom:0;"><strong>Kihívás:</strong><br><em>${record.biggest_challenge}</em></p>
         </div>
@@ -191,7 +191,7 @@ serve(async (req) => {
       const adminEmailBody = {
         from: 'SoulMind Rendszer <info@soulmindacademy.eu>',
         to: ['nagydomind@gmail.com', 'soulmindacademy@gmail.com'],  // Admin e-mail cím
-        subject: `Új konzultációs foglalás: ${record.first_name} ${record.last_name}`,
+        subject: `Új interjúfoglalás: ${record.first_name} ${record.last_name}`,
         html: createEmailHtml('Új foglalás - Admin Értesítés', adminHtmlContent)
       }
 
@@ -215,11 +215,11 @@ serve(async (req) => {
       
       const approvedHtmlContent = `
         <h3>Kedves ${record.first_name}!</h3>
-        <p>Örömmel értesítelek, hogy a jelentkezésedet <b>elfogadtuk</b> az ingyenes vezetői konzultációra.</p>
+        <p>Örömmel értesítelek, hogy a jelentkezésedet <b>elfogadtuk</b> a díjmentes vezetői interjúra.</p>
         
         <div class="highlight-box">
           <p style="margin:0;">A megbeszélés időpontja:<br>
-          <strong style="font-size: 18px; color: #111827;">${new Date(record.booking_datetime).toLocaleString('hu-HU')}</strong></p>
+          <strong style="font-size: 18px; color: #111827;">${new Date(record.booking_datetime).toLocaleString('hu-HU', { timeZone: 'Europe/Budapest', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</strong></p>
         </div>
 
         <p>A fenti időpontig küldöm neked a Google Meet linket, ahol majd csatlakozni tudsz a megbeszéléshez.</p>
@@ -229,9 +229,9 @@ serve(async (req) => {
       `;
 
       const approvedEmailBody = {
-        from: 'SoulMind Konzultáció <info@soulmindacademy.eu>',
+        from: 'SoulMind Academy <info@soulmindacademy.eu>',
         to: [record.email],
-        subject: 'Időpont visszaigazolás - Vezetői Konzultáció',
+        subject: 'Időpont visszaigazolás - Vezetői interjú',
         html: createEmailHtml('Foglalás jóváhagyva - SoulMind Academy', approvedHtmlContent)
       }
 
