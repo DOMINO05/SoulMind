@@ -48,9 +48,20 @@ export const NOT_FOR_YOU = [
 ];
 
 export const QUOTES = [
-  'Kissé zárkózottan érkeztem az első tréningre, ahonnan nyitottan, inspiráltan távoztam. A blokkokban lévő gyakorlati feladatok oldott és kreatív légkört teremtettek. A különböző szakemberek tapasztalata és újszerű megközelítései remekül egészítették ki egymást. Amit magammal vittem: fejlődni érdemes. És izgalmas.”',
-  'Az általam használt technikák mellé kaptam számomra nem ismert, de kipróbálásra érdemes technikákat is. A tréning végén megküldött összefoglaló kifejezetten hasznos volt, így tételesen meg tudom vizsgálni, miben tudok fejlődni. A mai világban, ahol egyre nagyobb teret nyer a mesterséges intelligencia, nagyon szükségesek az ilyen tréningek, mert az emberi kapcsolatot nem helyettesíti semmi.”',
+  { text: 'Kissé zárkózottan érkeztem az első tréningre, ahonnan nyitottan, inspiráltan távoztam. A blokkokban lévő gyakorlati feladatok oldott és kreatív légkört teremtettek. A különböző szakemberek tapasztalata és újszerű megközelítései remekül egészítették ki egymást. Amit magammal vittem: fejlődni érdemes. És izgalmas.”', name: 'Tóth Szandra Kitti', role: 'Méliusz könyvtár, osztályvezető' },
+  { text: 'Az általam használt technikák mellé kaptam számomra nem ismert, de kipróbálásra érdemes technikákat is. A tréning végén megküldött összefoglaló kifejezetten hasznos volt, így tételesen meg tudom vizsgálni, miben tudok fejlődni. A mai világban, ahol egyre nagyobb teret nyer a mesterséges intelligencia, nagyon szükségesek az ilyen tréningek, mert az emberi kapcsolatot nem helyettesíti semmi.”', name: 'Kathi Márton', role: 'Nyírépszer Hungária Kft, Elektromos projektvezető' },
 ];
+
+// Tünde által megadott díjmentes interjú-időpontok (levél, 2026-12-14). Amíg van közülük jövőbeli,
+// a foglalóban csak ezek választhatók (a heti beosztás helyett); ha mind elmúlt, újra a heti beosztás (admin) érvényes.
+// Az admin letiltásai és a már lefoglalt időpontok ezeket is kiszűrik.
+export const FIX_IDOPONTOK = {
+  '2026-12-28': ['17:00', '17:45'],
+  '2026-12-29': ['10:00', '11:00'],
+  '2027-01-04': ['16:00', '17:00', '18:00'],
+  '2027-01-06': ['15:00', '16:00'],
+  '2027-01-07': ['08:00', '09:00', '10:00'],
+};
 
 export const FAQ = [
   ['Van erre most időm?', 'Az interjú 30 perc, online, onnan, ahol éppen vagy. A workshop egy nap, 9-től 14 óráig. Valószínűleg kevesebb idő, mint amennyit a halogatott beszélgetés már eddig elvitt a fejedben.'],

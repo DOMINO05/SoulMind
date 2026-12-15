@@ -6,7 +6,11 @@ import { format, isWeekend, startOfDay } from 'date-fns';
 import { supabase } from '../../lib/supabaseClient';
 import { CalendarDays, Check, ChevronRight, Plus, X, XCircle } from 'lucide-react';
 import SEO from '../../components/SEO';
-import { nb, SCENES, BELIEFS, TOPICS, FEATURES, INTERVIEW, FOR_YOU, NOT_FOR_YOU, QUOTES, FAQ, SCHEMA } from './content';
+import { nb, SCENES, BELIEFS, TOPICS, FEATURES, INTERVIEW, FOR_YOU, NOT_FOR_YOU, QUOTES, FAQ, SCHEMA, FIX_IDOPONTOK } from './content';
+
+// Igaz, ha a content.js fix interjú-időpontjai közül van még jövőbeli
+const fixIdopontAktiv = () =>
+  Object.entries(FIX_IDOPONTOK).some(([nap, idok]) => idok.some((t) => new Date(`${nap}T${t}:00`) > new Date()));
 
 // Landing a honlap színeivel és betűivel (Merriweather + Roboto, krém, arany, sötét pala, bordó gomb). A szövegek: ./content.js
 
@@ -87,6 +91,12 @@ const Jelentkezes = () => {
     const dayOfWeek = date.getDay(); // 0 = Sunday, 1 = Monday...
     let possibleTimes = [];
 
+    // Fix interjú-időpontok (content.js): amíg van jövőbeli, csak ezek foglalhatók
+    if (fixIdopontAktiv()) {
+      const nap = format(date, 'yyyy-MM-dd');
+      possibleTimes = (FIX_IDOPONTOK[nap] || []).filter((t) => new Date(`${nap}T${t}:00`) > new Date());
+    } else {
+
     // Dinamikus heti beosztás lekérése az adott napra
     const daySchedule = workingHours.find(w => w.day_of_week === dayOfWeek);
     
@@ -98,6 +108,7 @@ const Jelentkezes = () => {
       for (let i = startHour; i < endHour; i++) {
         possibleTimes.push(`${i.toString().padStart(2, '0')}:00`);
       }
+    }
     }
 
     const dateStr = format(date, 'yyyy-MM-dd');
@@ -199,6 +210,8 @@ const Jelentkezes = () => {
       // Múltbeli dátumok tiltása
       if (startOfDay(date) < startOfDay(new Date())) return true;
 
+      // Fix interjú-időpontok esetén a heti beosztás nem számít (lent a getTimesForDate dönt)
+      if (!fixIdopontAktiv()) {
       // Nap tiltása, ha az adatbázis szerint nincs beosztás (is_active = false)
       const dayOfWeek = date.getDay();
       const daySchedule = workingHours.find(w => w.day_of_week === dayOfWeek);
@@ -206,6 +219,7 @@ const Jelentkezes = () => {
       
       // Fallback: Ha még nem jött le a workingHours, tiltjuk a hétvégét (ne villogjon hibásan)
       if (workingHours.length === 0 && isWeekend(date)) return true;
+      }
 
       // Egész napos admin letiltások
       const dateStr = format(date, 'yyyy-MM-dd');
@@ -261,7 +275,7 @@ const Jelentkezes = () => {
           <div className="text-center md:text-left">
             <h1 className="font-serif font-black text-dark text-[1.6rem] leading-[1.38] md:text-[2.2rem] lg:text-[2.5rem] md:leading-[1.28] [text-wrap:balance]">
               Tudod, hogyan kell delegálni, visszajelzést adni, konfliktust kezelni.{' '}
-              <em className="block mt-2 md:mt-3 italic font-bold text-red-800">{nb('Akkor miért te ülsz még este hétkor a csapat feladatai fölött?')}</em>
+              <span className="block mt-2 md:mt-3 md:pl-8 font-bold text-red-800">{nb('Akkor miért te ülsz még este hétkor a csapat feladatai fölött?')}</span>
             </h1>
             <p className="mt-6 text-lg md:text-[1.15rem] lg:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
               {nb('Ennek oka van, és nem az, hogy keveset tanultál. A SoulMind Academy pszichológusai egynapos workshopokon abban segítenek, hogy meglásd, mi dönt helyetted a nehéz vezetői pillanatokban, és a saját helyzeteiden gyakorold, mit csinálnál másképp. Az első lépés egy díjmentes, 30 perces online vezetői interjú.')}
@@ -477,9 +491,13 @@ const Jelentkezes = () => {
           <H2 className="text-center">{nb('Akik már részt vettek a workshopon')}</H2>
           <div className="mt-10 grid md:grid-cols-2 gap-6">
             {QUOTES.map((q) => (
-              <blockquote key={q} className="bg-white rounded-[12px] p-7 md:p-9 text-center shadow-sm">
+              <blockquote key={q.name} className="bg-white rounded-[12px] p-7 md:p-9 text-center shadow-sm">
                 <span className="block font-serif text-5xl leading-none text-[#eebf63]" aria-hidden="true">„</span>
-                <p className="mt-5 font-serif italic text-lg text-gray-800 leading-relaxed [text-wrap:pretty]">{nb(q)}</p>
+                <p className="mt-5 font-serif italic text-lg text-gray-800 leading-relaxed [text-wrap:pretty]">{nb(q.text)}</p>
+                <footer className="mt-6">
+                  <span className="block font-bold text-dark">{q.name}</span>
+                  <span className="block text-sm text-gray-600">{nb(q.role)}</span>
+                </footer>
               </blockquote>
             ))}
           </div>
@@ -501,10 +519,10 @@ const Jelentkezes = () => {
           <img src="/tunde-hero.jpg" alt="Dr. Polonyi Tünde Éva" loading="lazy" className="mx-auto w-28 h-28 md:w-32 md:h-32 rounded-full object-cover object-[50%_18%] ring-2 ring-[#eebf63] ring-offset-4 ring-offset-white" />
           <H2 className="mt-6">Kik vagyunk?</H2>
           <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
-            <strong className="text-dark">Dr. Polonyi Tünde Éva vagyok, okleveles pszichológus.</strong> {nb('Több évtizedig kutatóként és oktatóként dolgoztam, ma ezt a tudást a vezetők fejlesztésében használom. A munkahelyi stressz, a kiégés megelőzése, a mentális jóllét és az egész életen át tartó tanulás az a terület, ahol otthon vagyok. Hiszem, hogy a jó vezető önmagát ismeri a legjobban, és ezt a tudást tudatosan használja arra, hogy a csapatát emberségesen, lendületesen és eredményesen támogassa.')}
+            <strong className="text-dark">Dr. Polonyi Tünde Éva vagyok, okleveles pszichológus.</strong> {nb('Több évtizedig kutatóként és oktatóként dolgoztam, ma ezt a tudást a vezetők fejlesztésében is használom. A munkahelyi stressz, a kiégés megelőzése, a mentális jóllét és az egész életen át tartó tanulás az a terület, ahol otthon vagyok. Hiszem, hogy a jó vezető önmagát ismeri a legjobban, és ezt a tudást tudatosan használja arra, hogy a csapatát emberségesen, lendületesen és eredményesen támogassa.')}
           </p>
           <p className="mt-6 text-lg md:text-xl text-gray-700 leading-relaxed [text-wrap:pretty]">
-            {nb('A SoulMind Academy csapatában munka- és szervezetpszichológus, a vezetői mentálhigiénét kutató doktorandusz és viselkedéselemzők dolgoznak velem.')}
+            {nb('A SoulMind Academy csapatában munka- és szervezetpszichológusok, a vezetői mentálhigiénét és innovációt kutató doktoranduszok és viselkedéselemzők dolgoznak velem.')}
           </p>
         </div>
       </section>
@@ -620,8 +638,10 @@ const Jelentkezes = () => {
                         {formData.bookingDate ? (
                           <div className="grid grid-cols-2 gap-2">
                             {availableTimes.map((time) => {
-                              const hour = parseInt(time.split(':')[0], 10);
-                              const nextHour = `${(hour + 1).toString().padStart(2, '0')}:00`;
+                              const [h, m] = time.split(':').map(Number);
+                              // Fix interjú-időpontnál 30 perces sáv (az interjú 30 perc), egyébként egész órás
+                              const veg = h * 60 + m + (fixIdopontAktiv() ? 30 : 60);
+                              const nextHour = `${String(Math.floor(veg / 60)).padStart(2, '0')}:${String(veg % 60).padStart(2, '0')}`;
                               return (
                                 <button
                                   key={time}
