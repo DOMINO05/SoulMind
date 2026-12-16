@@ -1,7 +1,15 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 const SikeresJelentkezes = () => {
+  // Meta Pixel: sikeres jelentkezés = Lead (munkamenetenként egyszer, frissítéskor nem ismétlődik)
+  useEffect(() => {
+    if (typeof window.fbq !== 'function') return;
+    if (sessionStorage.getItem('sm_lead_sent')) return;
+    sessionStorage.setItem('sm_lead_sent', '1');
+    window.fbq('track', 'Lead');
+  }, []);
+
   return (
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center">
       <div className="max-w-2xl w-full bg-white rounded-lg shadow-xl overflow-hidden text-center p-12">

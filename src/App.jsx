@@ -12,6 +12,7 @@ import Volumes from './pages/Volumes';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ScrollToTop from './components/ScrollToTop';
+import MetaPixelPageView from './components/MetaPixelPageView';
 import FloatingCTA from './components/FloatingCTA';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -21,6 +22,7 @@ function App() {
     <BrowserRouter basename="/">
       <AuthProvider>
         <ScrollToTop />
+        <MetaPixelPageView />
         
         <div className="flex flex-col min-h-screen font-sans text-dark transition-colors duration-500 bg-light">
           <Navbar />
